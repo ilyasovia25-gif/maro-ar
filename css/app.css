@@ -1,0 +1,222 @@
+/* Примерочная MARO. QR сканируют в салоне, стоя у самого кресла: на экране — это же кресло
+   в других тканях и дереве (главное), «Отправить себе» — забрать подборку домой, «В комнате» — AR.
+   Палитра и шрифт — из сайта MARO (~/mirmaro/tokens): тёмный орех, слоновая кость, бронза. */
+@font-face { font-family: "Geologica"; src: url("../fonts/geologica.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+:root {
+  /* примитивы */
+  --walnut-950: #0E0B08; --walnut-900: #15110D; --walnut-850: #1B1611; --walnut-800: #231C16;
+  --walnut-700: #30271F; --walnut-600: #43372C;
+  --ivory-50: #F3ECE0; --ivory-300: #BCAE98;
+  --bronze-300: #DCBF94; --bronze-400: #C9A273; --bronze-500: #B08A5A;
+  --signal-red: #EE9A86;
+
+  /* смысл */
+  --bg: var(--walnut-900);
+  --surface: var(--walnut-850);
+  --surface-hover: var(--walnut-800);
+  --line: var(--walnut-600);
+  --text: var(--ivory-50);
+  --text-muted: #CFC3AF;
+  --accent: var(--bronze-400);
+  --accent-hover: var(--bronze-300);
+  --on-accent: var(--walnut-950);
+  --focus: var(--bronze-300);
+  --error: var(--signal-red);
+  --stage: #E9E3D8;              /* фон сцены «Подиум»: тёплая бумага, как в салоне */
+
+  --font-body: "Geologica", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --size-body: 1rem;
+  --size-small: 0.875rem;
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px;
+  --radius-m: 16px; --radius-l: 24px; --radius-pill: 999px;
+  --dur-fast: 180ms; --dur: 520ms;
+  --ease: cubic-bezier(.32, .72, 0, 1);          /* кривая шторок iOS */
+  --ease-pop: cubic-bezier(.16, 1, .3, 1);       /* ease-out-expo: быстро и мягко замирает */
+  /* стекло (liquid glass): тёмный тон ореха, размытие и блик по краю */
+  --glass: rgba(27, 22, 17, 0.9);
+  --glass-strong: rgba(21, 17, 13, 0.82);
+  --glass-edge: inset 0 0 0 0.5px rgba(243, 236, 224, 0.18), inset 0 1px 0 rgba(243, 236, 224, 0.10);
+  --glass-blur: blur(28px) saturate(170%);
+  --chip: 52px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; }   /* Safari не должен утаскивать страницу вместе со шторкой */
+body {
+  background: var(--bg); color: var(--text);
+  font: 400 var(--size-body)/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- раскладка: сцена на весь экран, шторка поверх снизу ---------- */
+.app { position: relative; height: 100dvh; overflow: hidden; }
+
+/* ---------- сцена ---------- */
+.stage { position: absolute; inset: 0; background-color: var(--stage); overflow: hidden;
+  transition: background-color 700ms var(--ease); }
+/* студийный свет: светлое пятно над креслом и мягкий спад к полу */
+.stage::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 70% at 50% 35%, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0) 60%),
+              linear-gradient(to bottom, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.06));
+  transition: opacity 700ms var(--ease); }
+.stage-dark::before { opacity: 0.25; }
+/* кресло всегда над шторкой: высота сцены минус открытая шторка (--sheet-h ставит app.js) */
+model-viewer { width: 100%; height: calc(100% - var(--sheet-h, 0px)); display: block; --poster-color: transparent;
+  background: transparent; }
+.pill {
+  position: absolute; top: var(--space-3); z-index: 2; margin: 0;
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: 36px; padding: 0 var(--space-3);
+  background: var(--glass-strong); color: var(--ivory-50); border-radius: var(--radius-pill);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge);
+  font-size: var(--size-small); text-decoration: none;
+}
+.brand { left: var(--space-3); padding-left: var(--space-2); color: var(--accent); font-weight: 600; letter-spacing: 0.24em; }
+.brand img { width: 22px; height: 22px; border-radius: 6px; }
+.top-right { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; display: flex; gap: var(--space-2); align-items: center; }
+.top-right .pill { position: static; }
+.dims { right: var(--space-3); }
+.icon-btn {
+  width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: var(--glass-strong); color: var(--ivory-50); box-shadow: var(--glass-edge);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  transition: background var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease-pop);
+}
+.icon-btn svg { width: 20px; height: 20px; }
+.icon-btn:hover { background: var(--walnut-700); }
+.icon-btn:active { transform: scale(0.9); }
+.dims:empty { display: none; }
+
+.progress { position: absolute; left: 0; right: 0; top: 0; height: 3px; z-index: 3; }
+.progress span { display: block; height: 100%; width: 0; background: var(--bronze-500); transition: width var(--dur) linear; }
+.progress.done { opacity: 0; transition: opacity var(--dur) var(--ease) 200ms; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; margin: 0;
+  color: var(--walnut-700); font-size: var(--size-small); pointer-events: none; }
+.loading[hidden] { display: none; }
+
+/* ---------- панель ---------- */
+.dock {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+  background: var(--glass); box-shadow: var(--glass-edge), 0 -8px 40px rgba(14, 11, 8, 0.18);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  padding: 0 var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: var(--space-2);
+  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  transform: translateY(var(--drag, 0px));
+  transition: transform var(--dur) var(--ease);
+  touch-action: pan-x;   /* вертикальный свайп ловит app.js, лента образцов листается сама */
+}
+.collapsed .dock { transform: translateY(calc(100% + 8px + var(--drag, 0px))); }
+.grabber { align-self: stretch; height: 28px; border: 0; background: none; cursor: grab; display: grid; place-items: center; padding: 0; }
+.grabber span { width: 40px; height: 5px; border-radius: 3px; background: rgba(243, 236, 224, 0.28); transition: background var(--dur-fast) var(--ease), transform 300ms var(--ease-pop); }
+.grabber:active span, .dragging .grabber span { transform: scaleX(1.3); }
+.grabber:hover span { background: var(--text-muted); }
+
+/* плавающие кнопки на сцене: над шторкой, а без неё — у нижнего края */
+.fabs {
+  position: absolute; left: 0; right: 0; z-index: 3; display: flex; justify-content: center; gap: var(--space-2);
+  bottom: calc(var(--sheet-h, 0px) + var(--space-3)); padding: 0 var(--space-4);
+  transition: bottom var(--dur) var(--ease);
+}
+.collapsed .fabs { bottom: calc(var(--space-5) + env(safe-area-inset-bottom)); }
+.btn-float { box-shadow: 0 6px 20px rgba(14, 11, 8, 0.28); }
+/* «Ткани» — круглая кнопка слева, появляется, когда шторка спрятана */
+#open-sheet { position: absolute; left: var(--space-4); bottom: 0; width: 52px; padding: 0;
+  background: var(--glass-strong); box-shadow: var(--glass-edge), 0 6px 20px rgba(14, 11, 8, 0.28);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  opacity: 0; transform: scale(0.6); pointer-events: none;
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease-pop); }
+#open-sheet .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#open-sheet:hover { background: var(--walnut-700); }
+.collapsed #open-sheet { opacity: 1; transform: none; pointer-events: auto; }
+
+/* вкладки — строка текста, выбранная подчёркнута */
+.tabs { display: flex; justify-content: space-between; gap: var(--space-1); }
+.tab {
+  flex: 1 1 0; min-height: 44px; padding: 0 var(--space-1); border: 0; background: none; cursor: pointer;
+  color: var(--text-muted); font-size: var(--size-small); font-weight: 500; position: relative;
+  transition: color var(--dur-fast) var(--ease);
+}
+.tabs { position: relative; }
+.tab-ink { position: absolute; left: 0; bottom: 6px; width: 24px; height: 2px; border-radius: 2px; background: var(--accent);
+  transition: transform var(--dur) var(--ease); pointer-events: none; }
+.tab:hover { color: var(--text); }
+.tab:active { color: var(--accent-hover); }
+.tab[aria-selected="true"] { color: var(--text); }
+
+/* образцы — только кружки; название выбранного — одной строкой под ними */
+.swatches { display: flex; gap: var(--space-3); overflow-x: auto; padding: var(--space-2) var(--space-2);
+  margin: 0 calc(-1 * var(--space-2));   /* запас под увеличенный выбранный кружок с обводкой */ scrollbar-width: none; justify-content: safe center; }
+.swatches::-webkit-scrollbar { display: none; }
+.swatch { flex: 0 0 auto; width: var(--chip); height: var(--chip); padding: 0; border: 0; border-radius: 50%;
+  background: none; cursor: pointer; }
+.swatch .chip {
+  display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--walnut-700) center/cover no-repeat;
+  box-shadow: 0 0 0 1px var(--line); transition: box-shadow 360ms var(--ease), transform 420ms var(--ease-pop), background-color 360ms var(--ease);
+  position: relative;
+}
+.swatch:hover .chip { box-shadow: 0 0 0 2px var(--text-muted); }
+.swatch:active .chip { transform: scale(0.9); transition-duration: 120ms; }
+.swatch:focus-visible { outline: none; }
+.swatch:focus-visible .chip { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--focus); }
+.swatch[aria-checked="true"] .chip { box-shadow: 0 0 0 2px var(--walnut-850), 0 0 0 4px var(--accent); transform: scale(1.06); }
+.swatch[aria-busy="true"] .chip::after {
+  content: ""; position: absolute; inset: 14px; border-radius: 50%;
+  border: 2px solid var(--ivory-50); border-right-color: transparent; animation: spin 700ms linear infinite;
+}
+.swatch:disabled { cursor: default; opacity: 0.5; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.picked { margin: calc(-1 * var(--space-1)) 0 0; text-align: center; font-size: var(--size-small); color: var(--text-muted); min-height: 1.5em; }
+
+/* кнопки */
+.btn {
+  min-height: 52px; padding: 0 var(--space-4); border-radius: var(--radius-pill); border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  font-weight: 600; font-size: 1rem; white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform 300ms var(--ease-pop);
+}
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn:active { transform: scale(0.96); }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-ghost { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.btn-ghost:hover { background: var(--surface-hover); }
+.btn:disabled { background: var(--walnut-700); color: var(--text-muted); box-shadow: none; cursor: not-allowed; }
+.btn[aria-busy="true"] { cursor: progress; }
+.btn[hidden] { display: none; }
+.note { margin: 0; font-size: var(--size-small); color: var(--text-muted); text-align: center; }
+.fabs + .dock .note:not(:empty) { padding-bottom: var(--space-1); }
+.note:empty { display: none; }
+.note.error { color: var(--error); }
+
+/* QR — только на компьютере без AR */
+.qr { display: none; }
+
+@media (min-width: 900px) {
+  .dock {
+    left: 50%; right: auto; width: min(560px, calc(100% - 48px)); bottom: var(--space-6);
+    transform: translate(-50%, var(--drag, 0px)); border-radius: var(--radius-l); padding: 0 var(--space-5) var(--space-4);
+  }
+  .collapsed .dock { transform: translate(-50%, calc(100% + 40px)); }
+  .fabs { bottom: calc(var(--sheet-h, 0px) + var(--space-6) + var(--space-3)); }
+  .no-ar .qr {
+    display: flex; position: absolute; top: calc(var(--space-3) + 52px); right: var(--space-3); z-index: 5;
+    flex-direction: column; align-items: center; gap: var(--space-2); width: 176px;
+    padding: var(--space-4); border-radius: var(--radius-m); background: var(--walnut-900);
+  }
+  .qr img { width: 104px; height: 104px; border-radius: 10px; background: #fff; padding: 6px; }
+  .qr p { margin: 0; font-size: var(--size-small); color: var(--text-muted); text-align: center; line-height: 1.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
+
+.dock.dragging { transition: none; }

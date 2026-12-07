@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru" data-v="316fbc70">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Кресло в 3D · MARO</title>
+<meta name="description" content="Покрутите кресло в 3D, смените ткань и дерево и поставьте его у себя в комнате через камеру телефона.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MARO">
+<meta property="og:title" content="Кресло MARO в 3D: примерьте в комнате">
+<meta property="og:description" content="Покрутите кресло, смените ткань и дерево и поставьте его в свою комнату через камеру телефона.">
+<meta property="og:url" content="https://maro-ar.24pulse.ru/">
+<meta property="og:image" content="https://maro-ar.24pulse.ru/og.webp">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#15110D">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/geologica.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="poster.webp?v=316fbc70" as="image">
+<link rel="stylesheet" href="css/app.css">
+<script>self.ModelViewerElement = { dracoDecoderLocation: 'js/draco/' };</script>
+<script type="module" src="js/model-viewer.min.js"></script>
+<script defer src="js/app.js"></script>
+</head>
+<body>
+<main class="app">
+  <h1 class="visually-hidden">Кресло-бочонок MARO в 3D</h1>
+  <section class="stage" aria-label="3D-модель кресла">
+    <a class="pill brand" href="https://maro.24pulse.ru/" aria-label="MARO, сайт производства">
+      <img src="favicon.svg" alt="" width="22" height="22">MARO
+    </a>
+    <div class="top-right">
+      <p class="pill dims" id="dims" aria-label="Размеры кресла"></p>
+      <button class="icon-btn" id="share" type="button" aria-label="Отправить себе ссылку на эту подборку" title="Отправить себе">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+      </button>
+    </div>
+    <div class="progress" aria-hidden="true"><span></span></div>
+    <p class="loading" id="loading"></p>
+    <model-viewer id="mv" src="models/chair.glb?v=316fbc70" ios-src="models/chair.usdz?v=316fbc70" poster="poster.webp?v=316fbc70"
+      alt="Кресло-бочонок: каркас из тёмного дерева, корпус в жаккарде с рисунком из ступенчатых ромбов, сиденье из терракотового шенилла"
+      camera-controls touch-action="pan-y" interaction-prompt="none"
+      camera-orbit="-32deg 76deg auto" min-camera-orbit="auto 25deg auto" max-camera-orbit="auto 92deg auto"
+      field-of-view="auto" shadow-intensity="1" shadow-softness="0.9" exposure="1.05"
+      environment-image="neutral"
+      ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor"
+      xr-environment>
+      <button slot="ar-button" hidden></button>
+    </model-viewer>
+  </section>
+
+  <div class="fabs" id="fabs">
+    <button class="btn btn-ghost btn-float" id="open-sheet" type="button" aria-controls="sheet" aria-expanded="true" aria-label="Ткани и дерево" title="Ткани и дерево">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="9" r="2.5"/><circle cx="16" cy="9" r="2.5"/><circle cx="12" cy="16" r="2.5"/></svg>
+      <span class="label">Ткани</span>
+    </button>
+    <button class="btn btn-primary btn-float" id="ar-btn" type="button" disabled aria-busy="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
+      <span id="ar-label">В комнате</span>
+    </button>
+  </div>
+
+  <section class="dock" id="sheet" aria-label="Настройка кресла">
+    <button class="grabber" id="grabber" type="button" aria-label="Свернуть панель" aria-controls="sheet" aria-expanded="true"><span></span></button>
+    <div class="tabs" role="tablist" aria-label="Что настроить">
+      <button class="tab" role="tab" id="tab-seat" aria-controls="sw" aria-selected="true" data-group="seat">Сиденье</button>
+      <button class="tab" role="tab" id="tab-body" aria-controls="sw" aria-selected="false" data-group="body" tabindex="-1">Корпус</button>
+      <button class="tab" role="tab" id="tab-wood" aria-controls="sw" aria-selected="false" data-group="wood" tabindex="-1">Дерево</button>
+      <button class="tab" role="tab" id="tab-env" aria-controls="sw" aria-selected="false" data-group="env" tabindex="-1">Фон</button>
+    </div>
+    <div role="tabpanel" id="sw-panel" aria-labelledby="tab-seat">
+      <div class="swatches" id="sw" role="radiogroup" aria-labelledby="tab-seat"></div>
+    </div>
+    <p class="picked" id="picked" aria-live="polite"></p>
+    <p class="note" id="ar-note" aria-live="polite"></p>
+  </section>
+
+  <aside class="qr" id="qr" aria-label="Открыть на телефоне">
+    <img src="qr.svg" alt="QR-код этой страницы" width="104" height="104">
+    <p>Наведите камеру телефона, чтобы поставить кресло в комнату</p>
+  </aside>
+</main>
+</body>
+</html>
